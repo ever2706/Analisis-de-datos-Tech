@@ -1,0 +1,145 @@
+---
+title: "Proyecto Final. Estudiante: Ever Ortega"
+output:
+  pdf_document: default
+  html_document: default
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+#Se ejecutan las bibliotecas necesarias
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+```
+
+```{r}
+#Se exporta el csv necesario
+datos<-read.csv(file = "Carbon_Dioxide_Emission_Estimates.csv", header=TRUE,sep = ",")
+```
+
+**Parte 1: Manipulación de Datos con dplyr**
+
+1\. Filtra el dataframe 'datos' para conservar únicamente las filas donde la columna Series tenga el valor 'Emissions (thousand metric tons of carbon dioxide)'. Guarda el resultado en el objeto 'emisions_co2_thousand_metric'.
+
+```{r}
+#Se filtra el data frame datos para conservar únicamente los datos con  
+# Emissions (thousand metric tons of carbon dioxide) en la columna series
+#Para trabajar con él en el resto de los ejercicios
+emisions_co2_thousand_metric<-datos %>% 
+  filter(Series=="Emissions (thousand metric tons of carbon dioxide)")
+```
+
+2.  Usando select(), crea un nuevo dataframe con solo las columnas 'Country Name', 'Year', y 'Value'.
+
+```{r}
+#Se utiliza la consulta select() de la biblioteca dplyr
+#para escoger solo las columnas deseadas
+#No se guarda el data frame pues no se utilizará en ejercicios posteriores
+emisions_co2_thousand_metric %>% select(CO2.emission.estimates,Year,Value)
+```
+
+3.  Cuántos países distintos hay en el dataframe? Usa distinct() para obtener la lista única de países.
+
+```{r}
+#Se utiliza distinct de la biblioteca dplyr para encontrar los países únicos
+emisions_co2_thousand_metric %>% distinct(CO2.emission.estimates)
+```
+
+Hay 142 países distintos
+
+4.  Agrupa los datos por 'Country Name' y 'Year', y calcula la suma total de emisiones con summarise(). Muestra las primeras 10 filas de este resumen.
+
+```{r}
+#Se utiliza la clausula group by de la biblioteca dplyr para agrupar por los países
+#y por los años para posteriormente con summarise sumar los valores para cada una 
+#de las categorías y con arrange de la biblioteca dplyr se ordena de forma desc
+#filamente se utiliza slice de la biblioteca dplyr para seleccionar las primeras
+#10 filas
+emisions_co2_thousand_metric %>% group_by(CO2.emission.estimates,Year)%>% 
+  summarise(Value=sum(Value),.groups = 'drop') %>% arrange(-Value) %>% slice(1:10)
+```
+
+5.  Agrupa el dataframe anterior por país y suma las emisiones para todos los años. ¿Cuál es el país con mayor emisión total? Muestra el código y la tabla ordenada de mayor a menor emisión.
+
+```{r}
+#Se utiliza la clausula group by de la biblioteca dplyr para agrupar por los países
+#para posteriormente con summarise sumar los valores para cada una 
+#de las categorías y con arrange de la biblioteca dplyr se ordena de forma desc
+#con lo que se puede ver el país con mayor emisiones
+emisions_co2_thousand_metric %>% group_by(CO2.emission.estimates) %>% 
+  summarise(Value=sum(Value),.groups = 'drop') %>% arrange(-Value) 
+```
+
+El país con mayor emisión total es China con un valor de emisiones de 46219584.789
+
+6.  Usando group_by() y summarise(), encuentra el país con mayor promedio anual de emisiones.
+
+```{r}
+#Se utiliza la clausula group by de la biblioteca dplyr para agrupar por los países
+#para posteriormente con summarise promediar los valores para cada una 
+#de las categorías y con arrange de la biblioteca dplyr se ordena de forma desc
+#filamente se utiliza slice de la biblioteca dplyr para seleccionar la primera
+#fila la cual corresponde al país con mayor promedio anual de emisiones
+emisions_co2_thousand_metric %>% group_by(CO2.emission.estimates) %>%
+  summarise(Value=mean(Value),.groups = 'drop') %>% arrange(-Value) %>% slice(1:1)
+```
+
+7.  Crea un resumen que muestre los países que tuvieron algún año con emisiones mayores a 500,000 unidades. ¿Cuáles son esos países? ¿En qué años lo lograron?
+
+```{r}
+#Se utiliza la clausula group by de la biblioteca dplyr para agrupar por los países
+#y por los años para posteriormente con summarise sumar los valores para cada una 
+#de las categorías y con arrange de la biblioteca dplyr se ordena de forma desc
+#filamente se utiliza filter de la biblioteca dplyr para seleccionar los países y
+#los años con emisiones mayores a 5000000
+emisions_co2_thousand_metric %>% group_by(CO2.emission.estimates,Year) %>% 
+  summarise(Value=sum(Value),.groups = 'drop') %>% arrange(-Value) %>% 
+  filter(Value>500000) 
+```
+
+8.  Convierte el dataframe a un formato ancho (wide), en el cual los años sean columnas y los países filas. Agrega una columna llamada 'Grand Total' con la suma de emisiones por país. ¿Cuántas filas tiene la tabla resultante? Muestra una vista previa de las primeras 10 filas.
+
+```{r}
+#Se utiliza la clausula group by de la biblioteca dplyr para agrupar por los países
+#y por los años para posteriormente con summarise sumar los valores para cada una 
+#de las categorías y con arrange de la biblioteca dplyr se ordena de forma desc
+#filamente se utiliza spread de la biblioteca tidyr para convertir a formato ancho
+# y se utiliza slice para seleccionar las primeras 10 filas de las 142 que se obtienen
+emisions_co2_thousand_metric %>% group_by(CO2.emission.estimates,Year) %>%
+  summarise(Value=sum(Value),.groups = 'drop') %>% arrange(-Value) %>% 
+  spread(key = Year,value =Value ) %>% slice(1:10)
+
+```
+
+**Parte 2: Visualización con ggplot2**
+
+1.  Cree un histograma que muestre la distribución de todas las emisiones CO2 (sin importar país o año)
+
+```{r}
+emisions_co2_thousand_metric %>% ggplot(aes(x=Value))+geom_histogram(color="blue",fill="red") +
+  labs(title = "Histograma de la distribución de las emisiones CO2",x="Emisiones",y="Frecuencia")
+```
+
+2.  Filtra los datos para mostrar únicamente los registros del país 'United States'. Crea un gráfico de barras con las emisiones a través del tiempo para ese país.
+
+```{r}
+#Se crea el gráfico solicitado filtrando por United States of America, se entiende
+#que United States hace referencia a este país
+emisions_co2_thousand_metric %>% filter(CO2.emission.estimates=="United States of America") %>% 
+  ggplot(aes(x=factor(Year),y=Value))+geom_col(color="blue",fill="red")+
+  labs(title = "Emisiones atraves del tiempo para los Estados Unidos de América",x="Año",y="Emisiones")
+```
+
+3.  Selecciona los países: El Salvador, Honduras, Guatemala, Costa Rica, Nicaragua. Genera un gráfico de líneas mostrando las emisiones a través de los años por cada país.
+
+```{r}
+emisions_co2_thousand_metric %>% 
+  filter(CO2.emission.estimates %in% c("Costa Rica","Honduras","Guatemala","El Salvador",
+                                       "Nicaragua")) %>% 
+  ggplot(aes(x=Year,y=Value,group = CO2.emission.estimates,colour =
+               CO2.emission.estimates))+
+  geom_line()+
+  geom_point()+
+  labs(title ="Emisiones por año para los países centroamericanos",x="Año",y="Emisiones",color ="País")
+```

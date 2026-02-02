@@ -1,0 +1,153 @@
+---
+title: "Examen Parcial - Ejercicios integradores con dplyr"
+author: "Ever Ortega"
+date: "`r Sys.Date()`"
+output: pdf_document
+---
+
+# Objetivo
+
+Este documento presenta **10 ejercicios prácticos** organizados por tipo de tarea en la manipulación de datos. Deberás aplicar funciones como `filter()`, `select()`, `mutate()`, `arrange()`, `group_by()` y `summarise()`.
+
+Los ejercicios utilizan un conjunto de datos simulado que puedes generar en tu entorno R.
+
+------------------------------------------------------------------------
+
+# Datos simulados
+
+```{r}
+set.seed(42)
+datos <- data.frame(
+  id = 1:100,
+  edad = sample(18:65, 100, replace = TRUE),
+  genero = sample(c("M", "F"), 100, replace = TRUE),
+  region = sample(c("Norte", "Sur", "Este", "Oeste"), 100, replace = TRUE),
+  ingresos = sample(1000:7000, 100, replace = TRUE),
+  categoria = sample(c("A", "B", "C"), 100, replace = TRUE)
+)
+head(datos)
+```
+
+------------------------------------------------------------------------
+
+# Limpieza y filtrado
+
+**Ejercicio 1**\
+Filtra los registros donde la edad sea mayor de 40 años y el ingreso mayor a 5000.
+
+```{r}
+#Se llama a la biblioteca dplyr
+library(dplyr)
+```
+
+```{r}
+#Con el operador pipe se pasan los datos a la función filter de dplyr y se asignan 
+#las condiciones que se desean: edad mayor a 40 años e ingresos mayores a 5000
+datos %>% filter(edad>40 & ingresos>5000)
+```
+
+**Ejercicio 2**\
+Filtra las personas que pertenezcan a las regiones "Norte" o "Sur" y sean del género femenino.
+
+```{r}
+#Con la función filter se eligen las personas que sean de las regiones Norte o Sur y
+#del genero femenino, para ello se usa el operador pipe para primero elegir las de 
+#Norte o Sur y despues las femeninas
+datos%>%filter(region=='Norte' | region=='Sur') %>% filter(genero=='F')
+```
+
+**Ejercicio 3**\
+Selecciona solo las columnas `id`, `edad`, `region` e `ingresos`.
+
+------------------------------------------------------------------------
+
+```{r}
+#Se utiliza la función Select de la biblioteca Dplyr para seleccionar las columnas 
+#deseadas
+select(datos, id,edad,region,ingresos)
+```
+
+# Transformación de variables
+
+**Ejercicio 4**\
+Agrega una columna nueva llamada `ingreso_mensual` que represente el ingreso dividido entre 12.
+
+```{r}
+#Con la función mutate de la biblioteca Dplyr se agrega la columna deseada
+datos%>%mutate(ingreso_mensual=ingresos/12)
+```
+
+**Ejercicio 5**\
+Agrega una columna llamada `nivel_ingreso` que diga "Alto" si el ingreso es mayor a 5000, y "Bajo" en caso contrario.
+
+```{r}
+#Con la función mutate de la biblioteca Dplyr se agrega la columna deseada, mutate 
+#no guarda la columna en el df por lo que lo guardamos en otro
+datos2<-datos%>%mutate(nivel_ingreso=ifelse(ingresos>5000,'Alto','Bajo'))
+datos2
+```
+
+**Ejercicio 6**\
+Ordena el conjunto de datos por `region` (alfabéticamente) y por `ingresos` en orden descendente.
+
+```{r}
+#Se utiliza la función arrange de la biblioteca Dplyr para ordenar según es 
+#requerido
+arrange(datos, region,desc(ingresos))
+
+```
+
+------------------------------------------------------------------------
+
+# Agregación y resumen
+
+**Ejercicio 7**\
+Agrupa los datos por `region` y calcula el promedio de edad y el total de ingresos por región.
+
+```{r}
+#se utiliza el operador pipe para agrupar por region utilizando group_by de Dplyr y 
+#a ese resultado calcular el promedio de edad y el total de ingresos utilizando 
+#summarise de Dplyr 
+datos%>%group_by(region)%>%summarise(promedio_edad=mean(edad),ingresos_region=sum(ingresos))
+```
+
+**Ejercicio 8**\
+Agrupa por `genero` y `categoria`, y calcula cuántos registros hay por combinación.
+
+```{r}
+#Con ayuda del operador pipe se pasan los datos a la función group_by de Dplyr la 
+#cual agrupa por genero y categoria para pasarle el resultado a la función de 
+#summarise de Dplyr la cual en una columna registros cuenta la cantidad de filas que
+#componen ese grupo, se agrega el groups="drop" para que la tabla no quede agrupada
+datos%>%group_by(genero,categoria)%>%summarise(registros=n(),.groups = "drop")
+```
+
+**Ejercicio 9**\
+Calcula la media de ingreso mensual por grupo de `nivel_ingreso` que creaste en el ejercicio 5.
+
+```{r}
+#En el ejercicio 5 se salvó el df en el df datos2, ahora con ayuda del operador pipe
+#se pasan los datos a la función group_by de Dplyr la cual agrupa por nivel de 
+#ingreso para pasarle el resultado a la función de summarise de Dplyr la cual en una
+#columna media_ingreso el promedio de ingresos grupo, se agrega el groups="drop" 
+#para que la tabla no quede agrupada
+datos2%>%group_by(nivel_ingreso)%>%summarise(media_ingreso=mean(ingresos),.groups="drop")
+```
+
+------------------------------------------------------------------------
+
+# Ejercicio final
+
+**Ejercicio 10**\
+Aplica una secuencia completa de transformaciones:
+
+-   Filtra personas con edad entre 30 y 50 años
+-   Crea una columna `doble_ingreso` como `ingresos * 2`
+-   Agrupa por `categoria` y calcula el promedio de `doble_ingreso`
+
+```{r}
+#Se aplica la secuencia solicitada con ayuda de las funciones de Dplyr: filter, 
+#mutate,group_by y summarise, se pasan los resultados de función a función con el 
+#operador pipe y se agrega el groups="drop" para que la tabla no quede agrupada
+datos%>%filter(edad>=30 & edad<=50)%>%mutate(doble_ingreso=ingresos*2)%>%group_by(categoria)%>%summarise(promedi_doble_ingreso=mean(doble_ingreso),.groups = "drop")
+```
